@@ -41,11 +41,18 @@ if uploaded_file:
             for index, row in df.iterrows():
                 nom = str(row['Produits'])
                 
+                # --- PROTECTION UNICODE POUR FPDF ---
+                # Remplace l'apostrophe typographique ’ par une standard '
+                nom_pdf = nom.replace("’", "'")
+                # Encode et décode en latin-1 pour remplacer les caractères impossibles par des équivalents proches ou des "?"
+                nom_pdf = nom_pdf.encode('latin-1', 'replace').decode('latin-1')
+                # ------------------------------------
+
                 # Coordonnées actuelles
                 x = margin + (curr_col * col_width)
                 y = margin + (curr_row * row_height)
 
-                # Génération QR (compacte)
+                # Génération QR (compacte) - Utilise toujours le texte d'origine exact pour le QR code
                 qr = qrcode.QRCode(box_size=10, border=1)
                 qr.add_data(nom)
                 qr.make(fit=True)
@@ -63,10 +70,10 @@ if uploaded_file:
                 qr_size = 25
                 pdf.image(img_buf, x=x + (col_width - qr_size)/2, y=y + 2, w=qr_size)
                 
-                # Texte du produit (ajusté en bas de l'étiquette)
+                # Texte du produit sécurisé en bas de l'étiquette
                 pdf.set_xy(x + 1, y + qr_size + 4)
                 pdf.set_font("Helvetica", size=7)
-                pdf.multi_cell(col_width - 2, 3, nom, align='C')
+                pdf.multi_cell(col_width - 2, 3, nom_pdf, align='C')
                 
                 # Logique de grille
                 curr_col += 1
